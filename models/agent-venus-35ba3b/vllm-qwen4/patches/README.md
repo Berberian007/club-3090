@@ -29,5 +29,6 @@ The downloaded weights are not modified.
 - `routed-experts/`: the rename is ported from vLLM 0.36.
 - The patched files are part of vLLM, Copyright contributors to the vLLM project, Apache License 2.0.
 
-The sibling `models/qwen4-35b-a3b/vllm-qwen4/patches/` overlays different files (humming, int8 heads) and carries no
-DFlash change, so none of them is shared.
+The compose also mounts the shared `club3090-w8` overlay from `models/qwen4-35b-a3b/vllm-qwen4/patches/club3090-w8/`
+(`patches.yml` `vllm-qwen4-club3090-w8`, same pinned image digest: int8 per-channel LM head / hyper-connections /
+shared experts + pinned host input embedding). None of the DFlash or routed-experts files collide with it.

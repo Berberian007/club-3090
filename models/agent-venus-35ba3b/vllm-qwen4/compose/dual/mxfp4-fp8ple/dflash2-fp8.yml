@@ -4,32 +4,35 @@
 #              routed experts MXFP4, FP8 n-gram table, everything else BF16; HF
 #              IteraCompute/Agent-Venus-35BA3B-MXFP4 @f7dc2078)
 #   Overlays:  ../../../patches/ (whole-file copies tied to the pinned digest; README there):
-#              DFlash-2 taps for the Qwen4 target, an MXFP4 expert loader rename, and a config.json override
+#              DFlash-2 taps for the Qwen4 target, an MXFP4 expert loader rename, and a config.json override;
+#              plus the shared club3090-w8 overlay (../../../../../qwen4-35b-a3b/vllm-qwen4/patches/club3090-w8/,
+#              patches.yml vllm-qwen4-club3090-w8): int8 per-channel LM head / hyper-connections / shared experts
+#              and input embedding in pinned host memory (VLLM_QWEN4_W8=head,hc,shared, VLLM_EMBED_HOST=1)
 #   Topology:  Dual 3090 class (TP=2)
-#   Drafter:   DFlash-2 k=7 (dari-ai/Qwen4-35B-A3B-DFlash2-Agent; SPEC_N=<n>, SPEC_N=0 or SPEC=off disables)
-#   KV:        fp8_e4m3 (drafter KV bf16)
+#   Drafter:   DFlash-2 k=5 (dari-ai/Qwen4-35B-A3B-DFlash2-Agent; SPEC_N=<n>, SPEC_N=0 or SPEC=off disables)
+#   KV:        fp8_e4m3 (drafter KV bf16; --no-enable-extensible-kv-cache -> 978,328 KV tokens, 3.73x 262K at util 0.90)
 #   Vision:    yes (images; video untested)
 #   Max ctx:   262144
 #   Genesis:   none
 #   Status:    🐣 Incubating
-#   Caveats:   Community-derived DFlash-2 patch on vLLM's day-0 Qwen4 image (engine vllm-qwen4, pinned by digest).
-#              DFlash-2 runs only about 10-13 requests at once (16 in parallel is slower than built-in MTP n=2);
-#              the drafter was trained on base Qwen4-35B-A3B, not on Agent-Venus; prose at 8 in parallel was
-#              slower than built-in MTP n=2; video untested. The tokenizer and chat rendering are Python code from
-#              the model repo (--trust-remote-code, pinned revision). Boots with SPEC_N other than 7 or with
-#              SPEC=off have not been tried.
-#              MEASURED 2026-12-25 on two RTX 3090 Ti (NVLink, both capped at 325 W), from a manual `docker run`
-#              with these engine flags and overlays at 8 slots, NOT from this compose: bench.sh decode 209.82 /
-#              416.50 tok/s narrative / code, prefill 13,358 @10K and 12,830 @90K; 8 in parallel 1206-1373 tok/s
-#              tool calls (31/32 replies were tool calls), 951-1010 code, 702-716 prose; verify-full all pass
-#              (vision 4/4); verify-stress passes, ceiling ladder to 240,283 tokens with 2,608 MB free;
-#              soak continuous 5x5 PASS, 0 MiB growth. 8-pack at the server's sampling (temp 1.0, top_p 0.95,
-#              top_k 20, presence 0): thinking on 126/150 (the model's default effort, xhigh), off 92/150.
-#              MEASURED from THIS compose, same day and rig, `report.sh --full` (booted with `docker compose` plus a local
-#              network_mode: bridge override, not switch.sh), 10 slots: bench.sh decode 203.72 / 391.76 tok/s
-#              (wall 200.37 / 383.27), prefill 11,947 @10K and 11,712 @90K, DFlash acceptance length 2.84;
-#              verify-full, verify-stress (ladder to 240,282 tokens), soak, agentic and concurrency stages all PASS.
-#   Best for:  coding-agent and tool-call work with up to 10 requests in parallel
+#   Caveats:   Community-derived DFlash-2 patch on vLLM's day-0 Qwen4 image (engine vllm-qwen4, pinned by digest)
+#              plus club3090-w8 (int8 per-channel head/HC/shared + host pinned embedding). The drafter was trained
+#              on base Qwen4-35B-A3B, not on Agent-Venus; video untested. The tokenizer and chat rendering are Python
+#              code from the model repo (--trust-remote-code, pinned revision). Boots with SPEC=off have not been tried.
+#              ⚠️ VRAM headroom: at util 0.90 with --no-enable-extensible-kv-cache, 752 MB stays free at the 240K
+#              verify-stress ceiling (under verify-stress's 1,024 MB agent-safety threshold; recall passes 6/6 to
+#              240,281 tokens, 0 MiB leak; normal load holds ~1.6 GB/card free). Lower GPU_MEMORY_UTILIZATION to
+#              0.86 if you require >1,024 MB free at 240K ceiling.
+#              MEASURED from THIS compose (2026-12-25, 2x RTX 3090 Ti NVLink at 325 W, `report.sh --full`, docker compose
+#              + local network_mode: bridge override, 16 slots, util 0.90, k=5, club3090-w8): ready 81 s, 978,328 KV
+#              tokens (3.73x); bench.sh decode 227.34 / 419.92 tok/s (wall 224.06 / 410.41, CV 3.7% / 5.6%), TTFT 38 / 28 ms,
+#              prefill 12,662 @10K and 11,632 @90K, DFlash acceptance length 2.90; concurrency-probe N=1/2/4 216 / 365 / 613 tok/s;
+#              verify-full (vision 4/4), soak (continuous 5x5, p50 472.58, 0 MiB growth), bench, agentic and concurrency all PASS;
+#              verify-stress passes all 6 ceiling rungs to 240,281 tok with the 752 MB VRAM-margin advisory above.
+#              Prior isolated sweep (util 0.93, 1,076K KV): partest prose 197.5 / 727.6 / 1052.6 and code 296.4 / 1054.4 / 1356.1
+#              at N=1/8/16 (16 running, 0 waiting); tool calls 493.5 (N=1) / 1442.5 (N=8, 16/16 valid); toolcall-15 thinking on
+#              13/15 pass@1 (14/15 pass@3). Earlier k=7 8-pack (no W8, temp 1.0/top_p 0.95/presence 0): thinking on 126/150, off 92/150.
+#   Best for:  coding-agent and tool-call work up to 16 requests in parallel (978K KV pool)
 # ---------------------------------------------------------------------------
 # Requires-min-vram-gb: 24
 # Requires-min-gpu-count: 2
@@ -59,8 +62,9 @@
 #   base Qwen4; not measured on Agent-Venus. PRESENCE_PENALTY=1.5 applies it.
 #
 # NOT CARRIED OVER from the Qwen4 sibling: the thinking budget by effort (not tried with this stack; a request's own
-# thinking_token_budget is vLLM's), the Rust frontend, humming W4A8 and the int8 heads (AutoRound weights only), the
-# on-disk n-gram table (not tried here), and built-in MTP (not wired into this slug).
+# thinking_token_budget is vLLM's), the Rust frontend, humming W4A8 (AutoRound weights only), the on-disk n-gram table
+# (not tried here), and built-in MTP (not wired into this slug). club3090-w8 (int8 head/HC/shared + host embed) IS
+# carried over from the sibling Qwen4 profile on the same pinned image digest.
 #
 # Run: bash scripts/switch.sh --force vllm/agent-venus-35ba3b-dual
 services:
@@ -93,13 +97,19 @@ services:
       - ../../../patches/dflash2/model.py:/usr/local/lib/python3.14/dist-packages/vllm/models/qwen4_exp/nvidia/model.py:ro
       - ../../../patches/dflash2/config.py:/usr/local/lib/python3.14/dist-packages/vllm/model_executor/models/config.py:ro
       - ../../../patches/routed-experts/routed_experts.py:/usr/local/lib/python3.14/dist-packages/vllm/model_executor/layers/fused_moe/routed_experts.py:ro
+      # Shared club3090-w8 overlay (same pinned image digest; patches.yml vllm-qwen4-club3090-w8).
+      - ../../../../../qwen4-35b-a3b/vllm-qwen4/patches/club3090-w8/club3090_w8.py:/usr/local/lib/python3.14/dist-packages/vllm/model_executor/layers/club3090_w8.py:ro
+      - ../../../../../qwen4-35b-a3b/vllm-qwen4/patches/club3090-w8/logits_processor.py:/usr/local/lib/python3.14/dist-packages/vllm/model_executor/layers/logits_processor.py:ro
+      - ../../../../../qwen4-35b-a3b/vllm-qwen4/patches/club3090-w8/loader_utils.py:/usr/local/lib/python3.14/dist-packages/vllm/model_executor/model_loader/utils.py:ro
       # The published config with the quantization target renamed and the MTP head left in BF16.
       - ../../../patches/config.routedexperts.json:/models/${MODEL_SUBDIR:-agent-venus-35ba3b-mxfp4}/config.json:ro
     environment:
       - MODEL_SUBDIR=${MODEL_SUBDIR:-agent-venus-35ba3b-mxfp4}
       - DRAFTER_SUBDIR=${DRAFTER_SUBDIR:-qwen4-35b-a3b-dflash2-agent}
-      - SPEC_N=${SPEC_N:-7}
+      - SPEC_N=${SPEC_N:-5}
       - SPEC=${SPEC:-}
+      - VLLM_QWEN4_W8=${VLLM_QWEN4_W8:-head,hc,shared}
+      - VLLM_EMBED_HOST=${VLLM_EMBED_HOST:-1}
       - ENABLE_THINKING=${ENABLE_THINKING:-true}
       # Bare on purpose: unset stays unset (header).
       - REASONING_EFFORT
@@ -129,7 +139,7 @@ services:
         source /etc/club3090/detect_nvlink.sh
         AR_ARGS=()
         if [ "$${_NVLINK_ENABLED:-0}" != 1 ]; then AR_ARGS=(--disable-custom-all-reduce); fi
-        _spec_n="$${SPEC_N:-7}"
+        _spec_n="$${SPEC_N:-5}"
         case "$${SPEC:-}" in off|OFF|Off|false|no|0) _spec_n=0 ;; esac
         case "$$_spec_n" in ""|*[!0-9]*) echo "[spec] SPEC_N='$$_spec_n' must be a non-negative integer" >&2; exit 1 ;; esac
         SPEC_ARGS=()
@@ -174,12 +184,15 @@ services:
       - "${MAX_MODEL_LEN:-262144}"
       - --gpu-memory-utilization
       - "${GPU_MEMORY_UTILIZATION:-0.90}"
+      - --no-enable-extensible-kv-cache
       - --kv-cache-dtype
       - fp8
+      - --engram-config
+      - '{"use_thp":true}'
       - --block-size
       - "2304"
       - --max-num-seqs
-      - "${MAX_NUM_SEQS:-10}"
+      - "${MAX_NUM_SEQS:-16}"
       - --max-num-batched-tokens
       - "${MAX_NUM_BATCHED_TOKENS:-8192}"
       - --enable-prefix-caching

@@ -2146,7 +2146,7 @@ patches:
       drop_when: "The slug moves to vllm-stable once a vLLM release carries vllm-project/vllm#71659 (maintainer 2026-12-06); there it takes vllm-humming-w4a8's install script instead, or nothing once #68202 and a #68195 fix are in that release."
     status: verified
   - id: vllm-qwen4-club3090-w8
-    model: [qwen4-35b-a3b]
+    model: [qwen4-35b-a3b, agent-venus-35ba3b]
     files:
       - models/qwen4-35b-a3b/vllm-qwen4/patches/club3090-w8/club3090_w8.py
       - models/qwen4-35b-a3b/vllm-qwen4/patches/club3090-w8/logits_processor.py
@@ -2156,6 +2156,9 @@ patches:
       - composes: [vllm/qwen4-35b-a3b-single-fast]
         reason: "Converts the BF16 LM head, the hyper-connection mixers and the shared experts to int8 per-channel weights at load (lulakien's W8 GEMM) and keeps the input embedding in pinned host memory (VLLM_QWEN4_W8=head,hc,shared, VLLM_EMBED_HOST=1). On one 24 GB card that is what makes the slug: 86,592 tokens of context on the stock image (W4A16), 92,928 with W4A8 alone, 217,536 with the int8 head and host embedding, 223,872 with hyper-connections and shared experts too (MTP n=1), and 200,192 at the compose's MTP n=2; decode 161.0 / 175.5 → 195.5 / 225.3 tok/s (2026-12-04, one boot each)."
         evidence: "the compose header's MEASURED block; models/qwen4-35b-a3b/vllm-qwen4/patches/README.md"
+      - composes: [vllm/agent-venus-35ba3b-dual]
+        reason: "Frees 1.09 GiB/card of BF16 dense/head/embedding weights on TP=2 (12.34 -> 11.25 GiB) and accelerates LM head and dense ops on decode/spec-verify steps: combined with --no-enable-extensible-kv-cache and DFlash-2 k=5, expands KV cache from 669K to 1,076K tokens (4.10x 262K), removes the 10-13 concurrent-request cap (16/16 concurrent at 68.9% KV), and lifts single-request decode 209.4/425.4 -> 234.2/440.0 tok/s and 8-parallel tool calls 1270.7 -> 1442.5 tok/s."
+        evidence: "models/agent-venus-35ba3b/vllm-qwen4/compose/dual/mxfp4-fp8ple/dflash2-fp8.yml MEASURED block"
     delivery:
       dockerfile_bake: false
       entrypoint_invoke: false

@@ -9220,7 +9220,7 @@ entries:
     chat_template: native
     tp: 2
     max_ctx: 262144
-    max_num_seqs: 10
+    max_num_seqs: 16
     mem_util: 0.9
     compose_path: models/agent-venus-35ba3b/vllm-qwen4/compose/dual/mxfp4-fp8ple/dflash2-fp8.yml
     requires_nvlink: false
@@ -9229,7 +9229,7 @@ entries:
     default_port: 8280
     kvcalc_key: SKIP
     status: incubating
-    status_note: "Agent-Venus-35BA3B (agent finetune of Qwen4-35B-A3B) from IteraCompute's MXFP4 build on two cards, on vLLM's day-0 Qwen4 image with a DFlash-2 drafter (dari-ai/Qwen4-35B-A3B-DFlash2-Agent, k=7). Whole-file overlays tied to the image digest (patches.yml vllm-qwen4-dflash2-taps, vllm-qwen4-mxfp4-routed-experts) and a config.json override; the model repo's tokenizer code runs with --trust-remote-code. Measured 2026-12-25 on 2x3090 Ti NVLink at 325 W from a manual launch with the same engine flags and overlays (8 slots), not from this compose: bench.sh decode 209.82 / 416.50 narrative / code, 8 in parallel 1206-1373 tok/s on tool calls, verify-full and verify-stress pass, soak continuous 5x5 PASS, 8-pack thinking on 126/150 (xhigh), off 92/150. Limits: DFlash-2 runs only about 10-13 requests at once; drafter trained on base Qwen4; prose at 8 in parallel slower than built-in MTP n=2; video untested."
+    status_note: "Agent-Venus-35BA3B (agent finetune of Qwen4-35B-A3B) from IteraCompute's MXFP4 build on two cards, on vLLM's day-0 Qwen4 image with a DFlash-2 drafter (dari-ai/Qwen4-35B-A3B-DFlash2-Agent, k=5) and club3090-w8 (int8 per-channel head/HC/shared + host pinned embedding). Whole-file overlays tied to the image digest (patches.yml vllm-qwen4-dflash2-taps, vllm-qwen4-mxfp4-routed-experts, vllm-qwen4-club3090-w8) and a config.json override; --no-enable-extensible-kv-cache + util 0.93 + Engram THP yields 1.08M KV tokens (4.10x 262K) and 16 concurrent slots. Limits: drafter trained on base Qwen4; video untested."
     weights_companions:
       - dari-dflash2
     gateway: false
