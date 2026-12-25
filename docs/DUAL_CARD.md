@@ -32,6 +32,7 @@ detected at boot, so you don't choose a compose for it.
 <!-- BEGIN GENERATED: slug-table dual -->
 | Model | Slug | Status | Max ctx | Compose | Announced in | Notes |
 |---|---|---|--:|---|---|---|
+| **Agent-Venus 35B A3B (agent finetune of Qwen4 35B A3B)** | `vllm/agent-venus-35ba3b-dual` | 🐣 incubating | 262144 | [dual/mxfp4-fp8ple/dflash2-fp8.yml](../models/agent-venus-35ba3b/vllm-qwen4/compose/dual/mxfp4-fp8ple/dflash2-fp8.yml) | — | host RAM ≥ 21 GB |
 | **Agents-A1 (InternScience 35B agentic MoE)** | `vllm/agents-a1-dual` | ⚠️ caveats | 262144 | [dual/fp8-dynamic/fp8.yml](../models/agents-a1/vllm/compose/dual/fp8-dynamic/fp8.yml) | [#547](https://github.com/noonghunna/club-3090/discussions/547) |  |
 | **DeepSeek-V4-Flash-0731 (284B MoE)** | `llamacpp-club3090/deepseek-flash-dual-q8-moecache` | 🧪 experimental | 204800 | [dual/unsloth-q8-kxl/moecache.yml](../models/deepseek-v4-flash-0731/llamacpp-club3090/compose/dual/unsloth-q8-kxl/moecache.yml) | [#951](https://github.com/noonghunna/club-3090/discussions/951) | host RAM ≥ 156 GB |
 |  | `llamacpp/deepseek-flash-dual-iq2` | 🧪 experimental | 204800 | [dual/unsloth-iq2-xxs/offload.yml](../models/deepseek-v4-flash-0731/llama-cpp/compose/dual/unsloth-iq2-xxs/offload.yml) | [#909](https://github.com/noonghunna/club-3090/discussions/909) | host RAM ≥ 86 GB |
@@ -123,7 +124,7 @@ detected at boot, so you don't choose a compose for it.
 |  | `vllm/thinkingcap38-27b-dual-ultramax` | 🧪 experimental | 262144 | [dual/fp8/dflash2.yml](../models/thinkingcap-qwen3.8-27b/vllm/compose/dual/fp8/dflash2.yml) | [#1418](https://github.com/noonghunna/club-3090/discussions/1418) |  |
 | **thinkingcap-qwen4-35b-a3b** | `qengine/thinkingcap-qwen4-35b-a3b-dual` | 🐣 incubating | 262144 | [dual/autoround-int4-i8proj-fp8ple/mtp.yml](../models/thinkingcap-qwen4-35b-a3b/qengine/compose/dual/autoround-int4-i8proj-fp8ple/mtp.yml) | — | host RAM ≥ 30 GB |
 
-90 slugs. ⭐ = the model's default for this topology (`bash scripts/switch.sh <model>/default`). Generated from the registry by `tools/docs/slug_tables.py`; don't edit by hand.
+91 slugs. ⭐ = the model's default for this topology (`bash scripts/switch.sh <model>/default`). Generated from the registry by `tools/docs/slug_tables.py`; don't edit by hand.
 <!-- END GENERATED: slug-table dual -->
 
 ## Launch

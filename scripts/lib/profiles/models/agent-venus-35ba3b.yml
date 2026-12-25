@@ -1,0 +1,93 @@
+# agent-venus-35ba3b — inclusionAI's Agent-Venus-35BA3B, an agent finetune of Qwen4-35B-A3B (Apache-2.0),
+# served from IteraCompute's OCP MXFP4 build. The architecture numbers are qwen4-35b-a3b.yml's: the build's
+# config.json text_config declares the same geometry.
+schema_version: 1
+id: agent-venus-35ba3b
+display_name: Agent-Venus 35B A3B (agent finetune of Qwen4 35B A3B)
+description: >-
+  Agent-Venus-35BA3B — inclusionAI's agent / computer-use finetune of Qwen4-35B-A3B (35B total / ~3B active MoE,
+  30 GDN + 10 full-attention layers, hyper-connections, QSA indexer, PLE n-gram table, MTP head, vision).
+  Served on two cards on vllm-qwen4 from IteraCompute's MXFP4 build (routed experts MXFP4, FP8 n-gram table,
+  the rest BF16) with a DFlash-2 drafter.
+family: qwen4-moe
+hidden_size: 2048
+num_hidden_layers: 40
+# Hybrid split, read from GGUF qwen4exp.attention.recurrent_layers (30 True /
+# 10 False) + config.json full_attention_interval=4: full attention at indices
+# 3,7,11,…,39. ⭐ KV GROWS ON 10 OF 40 LAYERS — sizing KV off num_hidden_layers
+# over-predicts 4x.
+num_gdn_layers: 30
+num_attn_layers: 10
+num_attn_heads: 16
+num_kv_heads: 2
+head_dim_attn: 256
+# ⚠️ The GDN state is PER-SLOT, not per-token, and its k/v sides are NOT symmetric
+# the way qwen3-next's are: the K side is n_groups(16) × head_k_dim(128) = 2048 ==
+# hidden_size, the V side n_v_heads(32) × head_v_dim(128) = 4096. Per layer the
+# recurrent state is n_v_heads × head_k_dim × head_v_dim = 524,288 elements and the
+# conv state is conv_kernel(4) × (2048 + 4096) = 24,576. Per-token KV grows only on
+# the 10 full-attention layers: K and V each num_kv_heads(2) × head_dim_attn(256) = 512, so 1,024 elements per layer per token.
+linear_num_v_heads: 32
+linear_num_k_heads: 16
+linear_v_head_dim: 128
+linear_k_head_dim: 128
+linear_conv_kernel_dim: 4
+max_ctx_supported: 1048576
+attention_k_eq_v: false
+# C12 / kv-calc: the hybrid's cost is the per-slot GDN state, which the projection does not price
+# (same declaration as qwen4-35b-a3b).
+kv_calc_supported: false
+valid_tp: [2]
+num_experts: 256
+num_experts_per_tok: 8
+moe_intermediate_size: 512
+shared_expert_intermediate_size: 512
+active_params_b: 3.0
+vision_capable: true
+effort:
+  levels: [low, high, xhigh]
+  evidence: >-
+    The build's own encoder (encoding_qwen4.py @f7dc2078, used through --trust-remote-code):
+    SUPPORTED_REASONING_EFFORTS = (xhigh, high, low, off), THINKING_MAPPING (None, None) -> xhigh, and it raises
+    on enable_thinking=false with any effort but off. Rendered 2026-12-25 without a GPU through the pinned
+    image's request code and this tokenizer: low, high (and medium folded) and xhigh (and max folded) each put
+    "Reasoning effort is set to <rung>." in the prompt; `none` raises. `off` is not listed: thinking off is the
+    stack's enable_thinking=false.
+weights:
+  mxfp4-fp8ple:
+    path: agent-venus-35ba3b-mxfp4
+    local_subdir: agent-venus-35ba3b-mxfp4
+    size_gb: 45.86
+    format: compressed-tensors
+    status: incubating
+    hf_repo: IteraCompute/Agent-Venus-35BA3B-MXFP4
+    revision: f7dc2078347fb551799ec640607f0ce5e9b6e55a
+    engine: vllm-qwen4
+    kind: main
+    verify_glob: '*.safetensors'
+    files:
+      - "*.safetensors"
+      - "*.json"
+      - "*.py"
+      - tiktoken.model
+    manual_note: "IteraCompute's OCP MXFP4 build of inclusionAI/Agent-Venus-35BA3B (Apache-2.0; not gated): routed experts MXFP4 (group 32), n-gram table FP8, everything else (shared experts, attention, MTP head, vision, LM head) BF16. It ships its tokenizer and chat encoding as Python files, run with --trust-remote-code. The vllm-qwen4 slug mounts an edited config.json over the published one."
+  dari-dflash2:
+    path: qwen4-35b-a3b-dflash2-agent
+    local_subdir: qwen4-35b-a3b-dflash2-agent
+    size_gb: 0.79
+    format: safetensors
+    status: incubating
+    hf_repo: dari-ai/Qwen4-35B-A3B-DFlash2-Agent
+    revision: 3c4b6387b3e90fd0bf0cf4b1fbb0a6ae4d26d8f9
+    engine: vllm-qwen4
+    kind: draft
+    files:
+      - config.json
+      - model.safetensors
+      - README.md
+      - LICENSE
+    verify_glob: "*.safetensors"
+    manual_note: "dari-ai's DFlash2 block drafter for Qwen4-35B-A3B (Apache-2.0), tuned from RadixArk's on coding-agent and tool-call text; same configuration and tensor names. Trained on base Qwen4-35B-A3B, not on Agent-Venus."
+default_weight_variant: mxfp4-fp8ple
+compatible_drafters:
+  - dari-qwen4-dflash2

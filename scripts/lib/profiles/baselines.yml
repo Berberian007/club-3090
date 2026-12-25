@@ -1542,6 +1542,30 @@ baselines:
     tier: local
     # Owed before a promotion gate: verify-stress, soak-continuous, quality-test.sh.
 
+  vllm/agent-venus-35ba3b-dual:
+    # 2026-12-25 — a contributor's rig (2x RTX 3090 Ti, NVLink, both capped at 325 W). ⚠️ Measured on a manual
+    # `docker run` with this slug's engine flags and overlays at 8 slots, NOT on the catalogued compose.
+    # bench.sh decode means (wall 207.97 / 402.85); verify-full all pass, verify-stress pass, soak continuous 5x5 PASS.
+    # Quality at the server's sampling (temp 1.0, top_p 0.95, top_k 20, presence 0): thinking ON at the model's
+    # default effort (xhigh). BENCHMARKS-FROM-THIS-COMPOSE: replace with `report.sh --full` of the compose.
+    submissions:
+      2x3090ti-nvlink:
+        narr_tps: 209.82
+        code_tps: 416.50
+        ttft_ms: 33
+        prefill_tps: { 10k: 13358, 90k: 12830 }
+        quality_8pk: "92/150"
+        quality_8pk_think_on: "126/150"
+        quality_env: { harness: "benchlocal-cli 0.11.0" }
+        ctx_validated: { tokens: 240283, niah: "clean@240K" }
+        date: 2026-12-25
+        engine_pin: "vllm/vllm-openai@sha256:63a160daa7b2c7eac713d2097c6d84d52d4ccf9a935788acdd610a563d39d286"
+        rig: "2x3090ti-nvlink"
+        power_cap_w: [325, 325]
+        submitted_by: "FILL-ME"
+        tier: submitted
+        source: "BENCHMARKS.md → Agent-Venus-35BA3B (PR link to add)"
+
   vllm/qwen4-35b-a3b-single-fast:
     # 2026-12-07 — bench.sh then verify-full.sh on a fresh boot through switch.sh with Qwen's updated MTP (the weights at
     # @94890df0, whose only weights change is model_extra_tensors.safetensors), the compose's defaults (MTP n=2, GPU0,

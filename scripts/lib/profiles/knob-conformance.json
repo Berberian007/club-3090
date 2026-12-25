@@ -59,6 +59,12 @@
   }
  },
  "models": {
+  "agent-venus-35ba3b": {
+   "evidence": "the model repo's encoding_qwen4.py (IteraCompute/Agent-Venus-35BA3B-MXFP4 @f7dc2078): enable_thinking true|false|none, reasoning_effort xhigh|high|low|off, (none, none) -> xhigh, raises on a conflicting pair",
+   "ENABLE_THINKING": true,
+   "REASONING_EFFORT": true,
+   "THINKING_BUDGETS": "the effort_budget.py patches have not been tried with this slug's stack (vllm-qwen4 image, DFlash-2 overlays, the model repo's Python renderer)"
+  },
   "agents-a1": {
    "evidence": "InternScience/Agents-A1-FP8-dynamic chat_template.jinja: enable_thinking",
    "ENABLE_THINKING": true,

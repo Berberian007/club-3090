@@ -1,0 +1,194 @@
+# ===========================================================================
+# Profile (at-a-glance):
+#   Model:     Agent-Venus-35BA3B (Ant Group's agent finetune of Qwen4-35B-A3B; IteraCompute's OCP MXFP4 build:
+#              routed experts MXFP4, FP8 n-gram table, everything else BF16; HF
+#              IteraCompute/Agent-Venus-35BA3B-MXFP4 @f7dc2078)
+#   Overlays:  ../../../patches/ (whole-file copies tied to the pinned digest; README there):
+#              DFlash-2 taps for the Qwen4 target, an MXFP4 expert loader rename, and a config.json override
+#   Topology:  Dual 3090 class (TP=2)
+#   Drafter:   DFlash-2 k=7 (dari-ai/Qwen4-35B-A3B-DFlash2-Agent; SPEC_N=<n>, SPEC_N=0 or SPEC=off disables)
+#   KV:        fp8_e4m3 (drafter KV bf16)
+#   Vision:    yes (images; video untested)
+#   Max ctx:   262144
+#   Genesis:   none
+#   Status:    🐣 Incubating
+#   Caveats:   Community-derived DFlash-2 patch on vLLM's day-0 Qwen4 image (engine vllm-qwen4, pinned by digest).
+#              DFlash-2 runs only about 10-13 requests at once (16 in parallel is slower than built-in MTP n=2);
+#              the drafter was trained on base Qwen4-35B-A3B, not on Agent-Venus; prose at 8 in parallel was
+#              slower than built-in MTP n=2; video untested. The tokenizer and chat rendering are Python code from
+#              the model repo (--trust-remote-code, pinned revision). Boots with SPEC_N other than 7 or with
+#              SPEC=off have not been tried.
+#              MEASURED 2026-12-25 on two RTX 3090 Ti (NVLink, both capped at 325 W), from a manual `docker run`
+#              with these engine flags and overlays at 8 slots, NOT from this compose: bench.sh decode 209.82 /
+#              416.50 tok/s narrative / code, prefill 13,358 @10K and 12,830 @90K; 8 in parallel 1206-1373 tok/s
+#              tool calls (31/32 replies were tool calls), 951-1010 code, 702-716 prose; verify-full all pass
+#              (vision 4/4); verify-stress passes, ceiling ladder to 240,283 tokens with 2,608 MB free;
+#              soak continuous 5x5 PASS, 0 MiB growth. 8-pack at the server's sampling (temp 1.0, top_p 0.95,
+#              top_k 20, presence 0): thinking on 126/150 (the model's default effort, xhigh), off 92/150.
+#              BENCHMARKS-FROM-THIS-COMPOSE: <pending `report.sh --full` through switch.sh>
+#   Best for:  coding-agent and tool-call work with up to 10 requests in parallel
+# ---------------------------------------------------------------------------
+# Requires-min-vram-gb: 24
+# Requires-min-gpu-count: 2
+# Tensor-parallel: 2
+# CPU-Offload-Host-RAM-GB: 21
+#   ⤷ the FP8 n-gram table (19.07 GiB) is pinned in host RAM. This is the table's size; the process's total
+#     host memory has not been measured.
+# ---------------------------------------------------------------------------
+#
+# THINKING AND EFFORT (the model repo's encoding_qwen4.py: xhigh | high | low | off; unset = xhigh):
+#   ENABLE_THINKING=true (default) sends no server default, so a request without an effort runs at xhigh.
+#   ENABLE_THINKING=false makes thinking off the default.
+#   A request chooses with reasoning_effort (low | high | xhigh; medium -> high, minimal -> low, max -> xhigh)
+#   or chat_template_kwargs {"enable_thinking": false}.
+#   reasoning_effort "none" is refused (HTTP 400): send enable_thinking false instead.
+#   REASONING_EFFORT=low|high|xhigh sets a server default. ⚠️ With it set, a request that sends only
+#   enable_thinking=false is refused (the renderer rejects the pair); such a client must send
+#   chat_template_kwargs {"reasoning_effort": "off"}. That is why the default is unset.
+#   (Checked 2026-12-25 by rendering each combination through the image's request code and the model's encoder,
+#   without a GPU.)
+#
+# SAMPLING: the Qwen4 card's rows, picked by ENABLE_THINKING (TEMP / TOP_P / TOP_K / MIN_P / PRESENCE_PENALTY /
+# REPEAT_PENALTY override):
+#   thinking on:  temp 1.0, top_p 0.95, top_k 20, min_p 0, presence 0.0 (what the 8-pack above ran at)
+#   thinking off: temp 0.7, top_p 0.80, top_k 20, min_p 0, presence 1.5
+#   The sibling Qwen4 slugs raise thinking presence to 1.5 against narration in long agent sessions, measured on
+#   base Qwen4; not measured on Agent-Venus. PRESENCE_PENALTY=1.5 applies it.
+#
+# NOT CARRIED OVER from the Qwen4 sibling: the thinking budget by effort (not tried with this stack; a request's own
+# thinking_token_budget is vLLM's), the Rust frontend, humming W4A8 and the int8 heads (AutoRound weights only), the
+# on-disk n-gram table (not tried here), and built-in MTP (not wired into this slug).
+#
+# Run: bash scripts/switch.sh --force vllm/agent-venus-35ba3b-dual
+services:
+  vllm-agent-venus-35ba3b-dual:
+    image: ${VLLM_IMAGE:-vllm/vllm-openai@sha256:63a160daa7b2c7eac713d2097c6d84d52d4ccf9a935788acdd610a563d39d286}
+    container_name: "${ESTATE_CONTAINER:-vllm-agent-venus-35ba3b-dual}"
+    user: "0:${DOCKER_GID:-1000}"
+    restart: ${CLUB3090_RESTART:-unless-stopped}
+    shm_size: "16gb"
+    ipc: host
+    cap_add:
+      - IPC_LOCK
+    ulimits:
+      memlock: -1
+    ports:
+      - "${BIND_HOST:-0.0.0.0}:${ESTATE_PORT:-${PORT:-8280}}:8000"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    volumes:
+      - ${MODEL_DIR:-../../../../../../models-cache}:/models:ro
+      - ${CLUB3090_ENGINE_CACHE_DIR:-../../../cache}/torch_compile:/root/.cache/vllm/torch_compile_cache
+      - ${CLUB3090_ENGINE_CACHE_DIR:-../../../cache}/triton:/root/.triton/cache
+      - ../../../../../../scripts/detect_nvlink.sh:/etc/club3090/detect_nvlink.sh:ro
+      # Whole-file overlays, tied to the pinned image digest (../../../patches/README.md).
+      - ../../../patches/dflash2/model.py:/usr/local/lib/python3.14/dist-packages/vllm/models/qwen4_exp/nvidia/model.py:ro
+      - ../../../patches/dflash2/config.py:/usr/local/lib/python3.14/dist-packages/vllm/model_executor/models/config.py:ro
+      - ../../../patches/routed-experts/routed_experts.py:/usr/local/lib/python3.14/dist-packages/vllm/model_executor/layers/fused_moe/routed_experts.py:ro
+      # The published config with the quantization target renamed and the MTP head left in BF16.
+      - ../../../patches/config.routedexperts.json:/models/${MODEL_SUBDIR:-agent-venus-35ba3b-mxfp4}/config.json:ro
+    environment:
+      - MODEL_SUBDIR=${MODEL_SUBDIR:-agent-venus-35ba3b-mxfp4}
+      - DRAFTER_SUBDIR=${DRAFTER_SUBDIR:-qwen4-35b-a3b-dflash2-agent}
+      - SPEC_N=${SPEC_N:-7}
+      - SPEC=${SPEC:-}
+      - ENABLE_THINKING=${ENABLE_THINKING:-true}
+      # Bare on purpose: unset stays unset (header).
+      - REASONING_EFFORT
+      # Explicit sampler overrides; unset = the model-card row for the reasoning mode.
+      - TEMP=${TEMP:-}
+      - TEMPERATURE=${TEMPERATURE:-}
+      - TOP_P=${TOP_P:-}
+      - TOP_K=${TOP_K:-}
+      - MIN_P=${MIN_P:-}
+      - PRESENCE_PENALTY=${PRESENCE_PENALTY:-}
+      - REPEAT_PENALTY=${REPEAT_PENALTY:-}
+      - NVLINK_MODE=${NVLINK_MODE:-auto}
+      - DISABLE_CUSTOM_ALL_REDUCE=${DISABLE_CUSTOM_ALL_REDUCE:-0}
+      - NCCL_P2P_LEVEL
+      - NVIDIA_VISIBLE_DEVICES=${ESTATE_GPUS:-${NVIDIA_VISIBLE_DEVICES:-all}}
+      - CUDA_VISIBLE_DEVICES
+      - CUDA_DEVICE_ORDER=PCI_BUS_ID
+      - HF_HUB_OFFLINE=${HF_HUB_OFFLINE:-${OFFLINE:-1}}
+      - TRANSFORMERS_OFFLINE=${TRANSFORMERS_OFFLINE:-${OFFLINE:-1}}
+      - VLLM_NO_USAGE_STATS=1
+    entrypoint:
+      - bash
+      - -c
+      - |
+        umask 0002
+        set -e
+        source /etc/club3090/detect_nvlink.sh
+        AR_ARGS=()
+        if [ "$${_NVLINK_ENABLED:-0}" != 1 ]; then AR_ARGS=(--disable-custom-all-reduce); fi
+        _spec_n="$${SPEC_N:-7}"
+        case "$${SPEC:-}" in off|OFF|Off|false|no|0) _spec_n=0 ;; esac
+        case "$$_spec_n" in ""|*[!0-9]*) echo "[spec] SPEC_N='$$_spec_n' must be a non-negative integer" >&2; exit 1 ;; esac
+        SPEC_ARGS=()
+        if [ "$$_spec_n" -gt 0 ]; then
+          SPEC_ARGS=(--speculative-config "{\"method\":\"dflash\",\"model\":\"/models/$${DRAFTER_SUBDIR}\",\"num_speculative_tokens\":$$_spec_n,\"kv_cache_dtype\":\"bfloat16\"}")
+          echo "[spec] DFlash-2 n=$$_spec_n" >&2
+        else
+          echo "[spec] drafter OFF (SPEC_N=0)" >&2
+        fi
+        # Model-card sampler row by reasoning mode; explicit TEMP/TOP_P/... win.
+        _temp="$${TEMP:-$${TEMPERATURE:-}}"
+        REASONING_EFFORT="$${REASONING_EFFORT}"; _eff="$$REASONING_EFFORT"   # empty = no server default
+        _kw=""
+        case "$$_eff" in ""|xhigh|high|low) : ;; *) echo "[thinking] REASONING_EFFORT='$$_eff' must be xhigh, high, low or unset (ENABLE_THINKING=false for off)" >&2; exit 1 ;; esac
+        case "$${ENABLE_THINKING:-true}" in
+          true)
+            : "$${_temp:=1.0}" "$${TOP_P:=0.95}" "$${PRESENCE_PENALTY:=0.0}"
+            if [ -n "$$_eff" ]; then
+              _kw="{\"reasoning_effort\":\"$$_eff\"}"
+              echo "[thinking] server default effort $$_eff: a request sending only enable_thinking=false will be refused" >&2
+            fi
+            echo "[sampler] thinking row: temp=$$_temp top_p=$${TOP_P} presence=$${PRESENCE_PENALTY}" >&2 ;;
+          false)
+            : "$${_temp:=0.7}" "$${TOP_P:=0.80}" "$${PRESENCE_PENALTY:=1.5}"
+            _kw="{\"enable_thinking\":false}"
+            echo "[sampler] non-thinking row: temp=$$_temp top_p=$${TOP_P} presence=$${PRESENCE_PENALTY}; thinking off" >&2 ;;
+          *) echo "[thinking] ENABLE_THINKING='$${ENABLE_THINKING}' must be true or false" >&2; exit 1 ;;
+        esac
+        KW_ARGS=()
+        if [ -n "$$_kw" ]; then KW_ARGS=(--default-chat-template-kwargs "$$_kw"); fi
+        SAMPLER_ARGS=(--override-generation-config "{\"temperature\":$$_temp,\"top_p\":$${TOP_P},\"top_k\":$${TOP_K:-20},\"min_p\":$${MIN_P:-0.0},\"presence_penalty\":$${PRESENCE_PENALTY},\"repetition_penalty\":$${REPEAT_PENALTY:-1.0}}")
+        exec vllm serve "/models/$${MODEL_SUBDIR}" "$${AR_ARGS[@]}" "$$@" "$${KW_ARGS[@]}" "$${SPEC_ARGS[@]}" "$${SAMPLER_ARGS[@]}"
+      - --
+    command:
+      - --served-model-name
+      - ${SERVED_NAME:-agent-venus-35ba3b-mxfp4}
+      - --tensor-parallel-size
+      - "2"
+      # The repo's tokenizer does the chat encoding in Python: no --chat-template.
+      - --trust-remote-code
+      - --max-model-len
+      - "${MAX_MODEL_LEN:-262144}"
+      - --gpu-memory-utilization
+      - "${GPU_MEMORY_UTILIZATION:-0.90}"
+      - --kv-cache-dtype
+      - fp8
+      - --block-size
+      - "2304"
+      - --max-num-seqs
+      - "${MAX_NUM_SEQS:-10}"
+      - --max-num-batched-tokens
+      - "${MAX_NUM_BATCHED_TOKENS:-8192}"
+      - --enable-prefix-caching
+      - --enable-prompt-tokens-details
+      - --enable-auto-tool-choice
+      - --tool-call-parser
+      - qwen4
+      - --reasoning-parser
+      - qwen4
+      - --reasoning-effort-map
+      - '{"medium":"high","minimal":"low","max":"xhigh"}'
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"

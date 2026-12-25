@@ -1,0 +1,15 @@
+--- a/vllm/model_executor/layers/fused_moe/routed_experts.py
++++ b/vllm/model_executor/layers/fused_moe/routed_experts.py
+@@ -1067,6 +1067,12 @@
+                     )
+                 )
+                 weight_name = qual_name.replace(weight_name, param_name)
++                # [agent-venus] port from vLLM 0.36: MXFP4 stacked experts name w2_weight.weight_packed,
++                # the parameter is w2_weight_packed
++                if not weight_name.endswith(".bias"):
++                    weight_name = weight_name.replace(".w13_weight.", ".w13_").replace(
++                        ".w2_weight.", ".w2_"
++                    )
+                 param_name = weight_name.removeprefix(f"{self.layer_name}.")
+                 if self.shared_expert_online_loader is not None:
+                     param_name = self.shared_expert_online_loader.redirect_param_name(

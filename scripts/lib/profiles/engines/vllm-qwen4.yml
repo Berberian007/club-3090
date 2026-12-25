@@ -30,9 +30,11 @@ supported_kv_formats:
   - fp8_e4m3        # stored as uint8 with a byte decode below sm_89 (QSA FP8 path), measured on sm_86 2026-12-04
 supported_drafters:
   - mtp             # the checkpoint's own 1-layer MTP head; n=2 measured best on one 3090
+  - dflash          # only with a slug's Qwen4 DFlash-2 overlay (patches.yml vllm-qwen4-dflash2-taps)
 supported_weight_formats:
   - autoround       # INC path: experts on MarlinExperts INT4, dense on INCLinearMethod
   - fp8
+  - compressed-tensors   # MXFP4 routed experts (agent-venus, with the config and loader overlays)
 required_overlays: []
 vendored_overlays: []   # the patched compose's whole-file overlays are compose-level, not engine-level (see notes)
 required_genesis: false
@@ -52,6 +54,15 @@ effort:
         The composes pass exactly one control per mode ({"reasoning_effort": "<level>"} or
         {"reasoning_effort": "off"}) and --reasoning-effort-map {"medium":"high","minimal":"low",
         "max":"xhigh"} for the top-level field (the map does not rewrite chat_template_kwargs).
+    agent-venus-35ba3b:
+      default_when_unset: xhigh
+      supports_none: false
+      maps: {medium: high, minimal: low, max: xhigh}
+      evidence: >-
+        The slug's Python chat path: the model repo's encoding_qwen4.py (--trust-remote-code) renders, an unset
+        effort is xhigh and `none` raises; the compose's --reasoning-effort-map folds medium/minimal/max.
+        Rendered 2026-12-25 without a GPU through the image's request code (ChatCompletionRequest
+        .build_chat_params) and the tokenizer.
   evidence: >-
     The image's Rust frontend (rust/src/cmd/src/cli.rs at vllm-project/vllm#71659 head 90d317c0)
     takes --default-chat-template-kwargs (merged under request kwargs, request wins) and

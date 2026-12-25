@@ -469,6 +469,7 @@ while IFS='|' read -r slug reg_gb; do
     qengine/qwen4-35b-a3b-dual) f="models/qwen4-35b-a3b/qengine/compose/dual/qengine-int4-denseint8/mtp.yml" ;;
     qengine/qwen4-35b-a3b-single-autoround) f="models/qwen4-35b-a3b/qengine/compose/single/autoround-int4-fp8ple/mtp.yml" ;;
     qengine/qwen4-35b-a3b-dual-autoround) f="models/qwen4-35b-a3b/qengine/compose/dual/autoround-int4-fp8ple/mtp.yml" ;;
+    vllm/agent-venus-35ba3b-dual) f="models/agent-venus-35ba3b/vllm-qwen4/compose/dual/mxfp4-fp8ple/dflash2-fp8.yml" ;;
     qengine/thinkingcap-qwen4-35b-a3b-single) f="models/thinkingcap-qwen4-35b-a3b/qengine/compose/single/autoround-int4-i8proj-fp8ple/mtp.yml" ;;
     qengine/thinkingcap-qwen4-35b-a3b-dual) f="models/thinkingcap-qwen4-35b-a3b/qengine/compose/dual/autoround-int4-i8proj-fp8ple/mtp.yml" ;;
     *qwen38-flash-next-dual) f="models/qwen3.8-flash-next/vllm/compose/dual/albucino-autoround-int4-fp8ple/mtp.yml" ;;

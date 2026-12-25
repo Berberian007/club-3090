@@ -1,6 +1,6 @@
 # vllm-qwen4 — vLLM's day-0 Qwen4 image, until a vLLM release carries Qwen4
 
-**Engine id:** `vllm-qwen4` · **Slug prefix:** `vllm/` · **Status of its slugs:** 🐣 Incubating · **Requires:** compute capability 8.6 (RTX 3090 class), one 24 GB card
+**Engine id:** `vllm-qwen4` · **Slug prefix:** `vllm/` · **Status of its slugs:** 🐣 Incubating · **Requires:** compute capability 8.6 (RTX 3090 class), one or two 24 GB cards by slug
 
 ## What it is
 
@@ -21,6 +21,8 @@ It is temporary by design (maintainer, 2026-12-06): when a vLLM release carries 
 | `vllm/qwen4-35b-a3b-single-fast` | 1 | 8241 | `autoround-int4-fp8ple`: club-3090's AutoRound W4A16 with Qwen's own FP8 n-gram table (`wasifb/Qwen4-35B-A3B-AutoRound-W4A16` @`94890df0`, with Qwen's 2026-12-07 MTP) | W4A8 (humming, int8 activations) plus int8 LM head, hyper-connections and shared experts, the input embedding in pinned host memory; FP8 KV; MTP n=2; 200,192 tokens on one card |
 
 Measurements, with dates and settings, are in the compose header and the slug's baselines row.
+
+`vllm/agent-venus-35ba3b-dual` (2 cards, port 8280) serves Agent-Venus-35BA3B, an agent finetune of Qwen4-35B-A3B, from IteraCompute's MXFP4 build with a DFlash-2 drafter. It uses its own overlays ([patches README](../../models/agent-venus-35ba3b/vllm-qwen4/patches/README.md)), the Python frontend and the model repo's tokenizer code (`--trust-remote-code`); the sections below describe the `qwen4-35b-a3b` slug. Thinking, effort and limits: its compose header.
 
 ## What club-3090 adds
 

@@ -2185,6 +2185,79 @@ patches:
       criticality: "EXCEPTION CLASS (AGENTS.md upstream-first; maintainer decision 2026-12-06, catalogued with the slug): a community-authored engine patch that is a capacity gain, not a crash fix. Against W4A8 alone at the same MTP n=1 (2026-12-04, one boot each), it takes one card from 92,928 tokens of context to 223,872 (200,192 at the compose's n=2) and decode from 158.8 / 175.0 to 187.8 / 205.5 tok/s."
       drop_when: "The slug moves to vllm-stable once a vLLM release carries vllm-project/vllm#71659 (maintainer 2026-12-06); whether the W8 hooks follow it there is decided then. Also gone if vLLM gains int8 LM-head / hyper-connection / shared-expert weights natively."
     status: verified
+  - id: vllm-qwen4-dflash2-taps
+    model: [agent-venus-35ba3b]
+    files:
+      - models/agent-venus-35ba3b/vllm-qwen4/patches/dflash2/model.py
+      - models/agent-venus-35ba3b/vllm-qwen4/patches/dflash2/config.py
+      - models/agent-venus-35ba3b/vllm-qwen4/patches/dflash2/qwen4_dflash2_taps.diff
+      - models/agent-venus-35ba3b/vllm-qwen4/patches/README.md
+    load_bearing_when:
+      - composes: [vllm/agent-venus-35ba3b-dual]
+        reason: "The image refuses dflash for Qwen4 and its Qwen4 target does not return the hidden states a DFlash drafter reads. The two whole files add both, so the slug can draft with DFlash-2 k=7."
+        evidence: "the compose header; models/agent-venus-35ba3b/vllm-qwen4/patches/README.md"
+    delivery:
+      dockerfile_bake: false
+      entrypoint_invoke: false
+      genesis: false
+    delivery_gaps: []
+    delivery_mechanism: site_package_overlay
+    delivery_spec:
+      overlay_files:
+        - src: models/agent-venus-35ba3b/vllm-qwen4/patches/dflash2/model.py
+          dest: /usr/local/lib/python3.14/dist-packages/vllm/models/qwen4_exp/nvidia/model.py
+        - src: models/agent-venus-35ba3b/vllm-qwen4/patches/dflash2/config.py
+          dest: /usr/local/lib/python3.14/dist-packages/vllm/model_executor/models/config.py
+      mount_mode: ro
+      wired_at: volumes
+      note: "Whole-file copies of the pinned digest's files with the diff applied; re-derived on a re-pin."
+    drift_guard:
+      kind: import-and-boot
+      check: "On the pinned vllm-qwen4 digest: the slug boots with --speculative-config method dflash, the log carries SpecDecoding metrics with a mean acceptance length above 2, and verify-full passes."
+      on_fail: hard-refuse
+    capability: dflash2-qwen4-target
+    foundational: false
+    upstream:
+      ref: "tonyd2wild/Qwen4-35B-A3B-RTX3090@f096eab (Apache-2.0 diff); no upstream vLLM PR is recorded"
+      status: local-vendored
+      criticality: "EXCEPTION CLASS, NOT YET APPROVED (AGENTS.md upstream-first): a community-authored engine patch that is a speed gain, not a crash fix. It needs the maintainer's decision."
+      drop_when: "A vLLM release carries Qwen4 with DFlash support."
+    status: verified
+  - id: vllm-qwen4-mxfp4-routed-experts
+    model: [agent-venus-35ba3b]
+    files:
+      - models/agent-venus-35ba3b/vllm-qwen4/patches/routed-experts/routed_experts.py
+      - models/agent-venus-35ba3b/vllm-qwen4/patches/routed-experts/routed_experts.diff
+      - models/agent-venus-35ba3b/vllm-qwen4/patches/config.routedexperts.json
+      - models/agent-venus-35ba3b/vllm-qwen4/patches/README.md
+    load_bearing_when:
+      - composes: [vllm/agent-venus-35ba3b-dual]
+        reason: "The image's expert loader does not map MXFP4 stacked experts' packed w2 weight name to its parameter, so the checkpoint does not load. config.routedexperts.json (a data file) renames the quantization target and keeps the MTP head unquantized."
+        evidence: "models/agent-venus-35ba3b/vllm-qwen4/patches/README.md"
+    delivery:
+      dockerfile_bake: false
+      entrypoint_invoke: false
+      genesis: false
+    delivery_gaps: []
+    delivery_mechanism: site_package_overlay
+    delivery_spec:
+      overlay_files:
+        - src: models/agent-venus-35ba3b/vllm-qwen4/patches/routed-experts/routed_experts.py
+          dest: /usr/local/lib/python3.14/dist-packages/vllm/model_executor/layers/fused_moe/routed_experts.py
+      mount_mode: ro
+      wired_at: volumes
+      note: "The pinned digest's file plus the rename; re-derived on a re-pin."
+    drift_guard:
+      kind: import-and-boot
+      check: "On the pinned vllm-qwen4 digest: the MXFP4 checkpoint loads with its experts quantized and verify-full passes."
+      on_fail: hard-refuse
+    capability: mxfp4-routed-expert-loading
+    foundational: false
+    upstream:
+      ref: "the rename is ported from vLLM 0.36"
+      status: merged
+      drop_when: "The slug moves to a vLLM release that carries Qwen4 and the rename."
+    status: verified
   - id: qengine-qwen4-autoround-convert
     model: [qwen4-35b-a3b, thinkingcap-qwen4-35b-a3b]
     files:

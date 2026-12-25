@@ -1,0 +1,16 @@
+schema_version: 1
+id: dari-qwen4-dflash2
+display_name: dari-ai Qwen4-35B-A3B DFlash2 Agent (BF16)
+spec_method: dflash
+model_compat:
+  - agent-venus-35ba3b   # agent finetune of qwen4-35b-a3b; the drafter was trained on the base model
+n_default: 7
+n_max: 7
+download:
+  hf_repo: dari-ai/Qwen4-35B-A3B-DFlash2-Agent
+  size_gb: 0.79
+  format: safetensors-bf16
+vram_footprint_gb: 0.79   # the file's size; per-card footprint not measured
+status: experimental
+speculative_config_template: '{"method":"dflash","model":"{LOCAL_MODEL_PATH}","num_speculative_tokens":{N},"kv_cache_dtype":"bfloat16"}'
+local_model_path: /models/qwen4-35b-a3b-dflash2-agent

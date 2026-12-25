@@ -170,6 +170,12 @@ MODEL_FAMILIES = [
      "maxTokens": 32768,
      "compat": {"supportsReasoningEffort": True, "qwenTemplateReasoningEffort": True,
                 "supportsReasoningSummary": False}},
+    # Agent-Venus-35BA3B-MXFP4 on vllm-qwen4 (vllm/agent-venus-35ba3b-dual, 🐣, 2026-12-25), the Python chat path:
+    # the model repo's encoder reads reasoning_effort (low / high / xhigh; unset = xhigh), the compose folds
+    # medium / minimal / max. Rendered offline; not probed through the gateway.
+    {"models": ["agent-venus-35ba3b"],
+     "maxTokens": 32768,
+     "compat": {"supportsReasoningEffort": True, "qwenTemplateReasoningEffort": True}},
     # NemoChonk-Nano-95B-A7B on Strata's strata-nemochonk engine (strata/nemochonk-nano-95b-a7b-{compact-dual,iq3s-single,iq3s-dual}):
     # its template reads chat_template_kwargs.reasoning_effort (low / high / max, none = thinking off), and
     # the 0.2.36 server's own dialect maps the same names. supportsReasoningSummary false is the conservative

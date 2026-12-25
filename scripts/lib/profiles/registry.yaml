@@ -9201,6 +9201,59 @@ entries:
         presence_penalty: 1.5
         repetition_penalty: 1.0
     sampler_default_mode: thinking
+  vllm/agent-venus-35ba3b-dual:
+    origin: core
+    model: agent-venus-35ba3b
+    weights_variant: mxfp4-fp8ple
+    workload: tool-heavy
+    engine: vllm-qwen4
+    drafter: dari-qwen4-dflash2
+    spec_method: dflash
+    kv_format: fp8_e4m3
+    act_format: 16bit
+    act8_capable: false
+    offload: null
+    moe_cache: false
+    vision: true
+    host_ram_gb: 21
+    kv_offload: null
+    chat_template: native
+    tp: 2
+    max_ctx: 262144
+    max_num_seqs: 10
+    mem_util: 0.9
+    compose_path: models/agent-venus-35ba3b/vllm-qwen4/compose/dual/mxfp4-fp8ple/dflash2-fp8.yml
+    requires_nvlink: false
+    requires_homogeneous_arch: false
+    required_engine_features: []
+    default_port: 8280
+    kvcalc_key: SKIP
+    status: incubating
+    status_note: "Agent-Venus-35BA3B (agent finetune of Qwen4-35B-A3B) from IteraCompute's MXFP4 build on two cards, on vLLM's day-0 Qwen4 image with a DFlash-2 drafter (dari-ai/Qwen4-35B-A3B-DFlash2-Agent, k=7). Whole-file overlays tied to the image digest (patches.yml vllm-qwen4-dflash2-taps, vllm-qwen4-mxfp4-routed-experts) and a config.json override; the model repo's tokenizer code runs with --trust-remote-code. Measured 2026-12-25 on 2x3090 Ti NVLink at 325 W from a manual launch with the same engine flags and overlays (8 slots), not from this compose: bench.sh decode 209.82 / 416.50 narrative / code, 8 in parallel 1206-1373 tok/s on tool calls, verify-full and verify-stress pass, soak continuous 5x5 PASS, 8-pack thinking on 126/150 (xhigh), off 92/150. Limits: DFlash-2 runs only about 10-13 requests at once; drafter trained on base Qwen4; prose at 8 in parallel slower than built-in MTP n=2; video untested."
+    weights_companions:
+      - dari-dflash2
+    gateway: false
+    serve_aliases: []
+    required_sm: 8.6
+    supported_sm:
+      - 8.6
+    served_name: agent-venus-35ba3b-mxfp4
+    sampler_profiles:
+      instruct:
+        temperature: 0.7
+        top_p: 0.8
+        top_k: 20
+        min_p: 0.0
+        presence_penalty: 1.5
+        repetition_penalty: 1.0
+      thinking:
+        temperature: 1.0
+        top_p: 0.95
+        top_k: 20
+        min_p: 0.0
+        presence_penalty: 0.0
+        repetition_penalty: 1.0
+    sampler_default_mode: thinking
   strata/nemochonk-nano-95b-a7b-compact-dual:
     origin: core
     model: nemochonk-nano-95b-a7b

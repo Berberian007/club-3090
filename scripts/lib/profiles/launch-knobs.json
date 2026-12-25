@@ -2564,6 +2564,52 @@
        ]
       }
      ]
+    },
+    {
+     "match": {
+      "engine": [
+       "vllm"
+      ],
+      "model": [
+       "agent-venus-35ba3b"
+      ]
+     },
+     "enforced": "boot",
+     "values": [
+      "true",
+      "false"
+     ],
+     "spelling": {
+      "on": "true",
+      "off": "false"
+     },
+     "default": "true",
+     "every_consumer_contains": [
+      "case \"$${ENABLE_THINKING:-true}\" in"
+     ],
+     "source": {
+      "file": "models/agent-venus-35ba3b/vllm-qwen4/compose/dual/mxfp4-fp8ple/dflash2-fp8.yml",
+      "what": "`case \"$${ENABLE_THINKING:-true}\" in true) ... false) ... *) exit 1`: false sends enable_thinking false as the server default and the instruct sampler row; true sends no default (the model's effort is xhigh) and the thinking row."
+     },
+     "checks": [
+      {
+       "kind": "shell",
+       "compose": "models/agent-venus-35ba3b/vllm-qwen4/compose/dual/mxfp4-fp8ple/dflash2-fp8.yml",
+       "from": "^\\s*case \"\\$\\$\\{ENABLE_THINKING",
+       "to": "^\\s*esac\\s*$",
+       "accept": [
+        "true",
+        "false"
+       ],
+       "reject": [
+        "on",
+        "True",
+        "1",
+        "yes",
+        "off"
+       ]
+      }
+     ]
     }
    ],
    "interacts": [
@@ -4046,6 +4092,49 @@
         "HIGH",
         "0.5",
         "think"
+       ]
+      }
+     ]
+    },
+    {
+     "match": {
+      "engine": [
+       "vllm"
+      ],
+      "model": [
+       "agent-venus-35ba3b"
+      ]
+     },
+     "enforced": "boot",
+     "values": [
+      "low",
+      "high",
+      "xhigh"
+     ],
+     "every_consumer_contains": [
+      "case \"$$_eff\" in \"\"|xhigh|high|low) : ;;"
+     ],
+     "source": {
+      "file": "models/agent-venus-35ba3b/vllm-qwen4/compose/dual/mxfp4-fp8ple/dflash2-fp8.yml",
+      "what": "`case \"$$_eff\" in \"\"|xhigh|high|low) : ;; *) exit 1`, sent as --default-chat-template-kwargs {\"reasoning_effort\": ...} with ENABLE_THINKING=true; unset sends nothing, so the model's own xhigh. With it set, a request sending only enable_thinking=false is refused by the renderer. Ignored with ENABLE_THINKING=false."
+     },
+     "checks": [
+      {
+       "kind": "shell",
+       "compose": "models/agent-venus-35ba3b/vllm-qwen4/compose/dual/mxfp4-fp8ple/dflash2-fp8.yml",
+       "from": "^\\s*REASONING_EFFORT=\"\\$\\$\\{REASONING_EFFORT",
+       "to": "^\\s*case \"\\$\\$_eff\" in",
+       "accept": [
+        "low",
+        "high",
+        "xhigh"
+       ],
+       "reject": [
+        "medium",
+        "none",
+        "off",
+        "HIGH",
+        "x"
        ]
       }
      ]
