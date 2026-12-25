@@ -25,7 +25,10 @@
 #              (vision 4/4); verify-stress passes, ceiling ladder to 240,283 tokens with 2,608 MB free;
 #              soak continuous 5x5 PASS, 0 MiB growth. 8-pack at the server's sampling (temp 1.0, top_p 0.95,
 #              top_k 20, presence 0): thinking on 126/150 (the model's default effort, xhigh), off 92/150.
-#              BENCHMARKS-FROM-THIS-COMPOSE: <pending `report.sh --full` through switch.sh>
+#              MEASURED from THIS compose, same day and rig, `report.sh --full` (booted with `docker compose` plus a local
+#              network_mode: bridge override, not switch.sh), 10 slots: bench.sh decode 203.72 / 391.76 tok/s
+#              (wall 200.37 / 383.27), prefill 11,947 @10K and 11,712 @90K, DFlash acceptance length 2.84;
+#              verify-full, verify-stress (ladder to 240,282 tokens), soak, agentic and concurrency stages all PASS.
 #   Best for:  coding-agent and tool-call work with up to 10 requests in parallel
 # ---------------------------------------------------------------------------
 # Requires-min-vram-gb: 24

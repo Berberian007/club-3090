@@ -675,10 +675,9 @@ Ant Group's agent finetune of Qwen4-35B-A3B, from IteraCompute's MXFP4 build (`I
 
 ### Dual-card (2× RTX 3090 Ti, TP=2) — vLLM
 
-<!-- BENCHMARKS-FROM-THIS-COMPOSE: add the row from `report.sh --full` on vllm/agent-venus-35ba3b-dual, booted through switch.sh. -->
-
 | Compose | Rig | KV | Max ctx | Narr / Code TPS | PP tok/s | Peak VRAM | Date | Notes |
 | --- | --- | --- | ---: | ---: | ---: | ---: | --- | --- |
+| `vllm/agent-venus-35ba3b-dual`, 10 slots (`docker compose` with a local `network_mode: bridge` override, not switch.sh) | 2× RTX 3090 Ti, NVLink, 325 / 325 W, KVM, 220 GiB RAM | fp8 (draft bf16) | 262144 | **203.72 / 391.76** decode (CV 8.2% / 4.7%); 200.37 / 383.27 wall | 11,947 @10K · 11,712 @90K (n=1) | 43,076 MiB over the 2 cards | 2026-12-25 | `report.sh --full`: verify-full, verify-stress (ceiling ladder 6/6 to 240,282 tok), soak, bench, agentic and concurrency all PASS. TTFT 34 / 33 ms. DFlash acceptance length 2.84. |
 | **Not the compose:** a manual `docker run` with the engine flags and overlays of `vllm/agent-venus-35ba3b-dual`, 8 slots | 2× RTX 3090 Ti, NVLink, 325 / 325 W, KVM, 220 GiB RAM | fp8 (draft bf16) | 262144 | **209.82 / 416.50** decode (CV 5.7% / 6.8%); 207.97 / 402.85 wall | 13,358 @10K · 12,830 @90K (n=1) | 43,112 MiB over the 2 cards (soak max) | 2026-12-25 | Soak: ✓ PASS (continuous 5×5, 0/25 silent-empty, 0 MiB growth, p50 decode 517.13). TTFT 33 / 32 ms. verify-full all pass (vision 4/4); verify-stress all pass, ceiling ladder 6/6 to 240,283 tok (91% of n_ctx), 2,608 MB free. 8 in parallel, three runs: tool calls 1206 / 1373 / 1251 tok/s total (31/32 replies were tool calls each run), code 1000 / 951 / 1010, prose 709 / 716 / 702. **8-pack** (server sampling: temp 1.0, top_p 0.95, top_k 20, presence 0; 4,096-token budget; packs run concurrently): off 92 / 150, on 126 / 150 (model default effort, xhigh). |
 
 **Against built-in MTP and no drafter** (same day and rig, a single run each, `partest.py`-style 600-token replies, total tok/s prose | code; a different launch for the no-drafter and MTP columns: a newer vLLM image without these overlays; 16 slots, DFlash-2 with the default batched-token limit):
